@@ -126,7 +126,9 @@ async function boot() {
     loadTarget = 1;
     return null;
   }
-  const basePR = Math.min(devicePixelRatio, tier === 'high' ? 1.25 : 1);
+  // phones have 3x screens, so 1x looks soft; start them sharp and let the scaler below
+  // step down only on phones that can't hold the frame rate
+  const basePR = Math.min(devicePixelRatio, tier === 'high' ? 1.25 : coarse ? 1.75 : 1);
   let pr = basePR;
   renderer.setPixelRatio(pr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -252,8 +254,9 @@ function frame(now) {
 
     // dynamic resolution: keep the frame rate smooth on weaker GPUs
     ft = ft * 0.94 + dt * 1000 * 0.06;
-    if (intro.done && ++frames % 90 === 0) {
-      if (ft > 24 && gl.pr > 0.6) gl.setPR(Math.max(0.6, gl.pr - 0.2));
+    // checks every 45 frames (also during the intro) so a slow phone settles within a second or two
+    if (started && ++frames % 45 === 0) {
+      if (ft > 22 && gl.pr > 0.6) gl.setPR(Math.max(0.6, gl.pr - (ft > 34 ? 0.4 : 0.2)));
       else if (ft < 12 && gl.pr < gl.basePR) gl.setPR(Math.min(gl.basePR, gl.pr + 0.1));
     }
   }
