@@ -16,9 +16,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=ca8ab479">
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "./src/audio.js": "./src/audio.js?v=ca8ab479",
+  "./src/finish.js": "./src/finish.js?v=ca8ab479",
+  "./src/hello-points.js": "./src/hello-points.js?v=ca8ab479",
+  "./src/intro.js": "./src/intro.js?v=ca8ab479",
+  "./src/main.js": "./src/main.js?v=ca8ab479",
+  "./src/sky.js": "./src/sky.js?v=ca8ab479",
+  "./src/worlds.js": "./src/worlds.js?v=ca8ab479"
+ }
+}
 </script>
 </head>
 <body>
@@ -166,6 +178,6 @@
 /* counts the loader up while three.js downloads; src/main.js takes over when it runs */
 (function(){var el=document.querySelector('[data-pct]'),n=0,t=setInterval(function(){if(window.__svMain||n>=40){clearInterval(t);return}n++;el.textContent=String(n).padStart(3,'0')},60)})();
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=ca8ab479"></script>
 </body>
 </html>
