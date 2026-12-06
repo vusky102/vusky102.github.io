@@ -34,8 +34,10 @@ void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.1,length(d))*vA;if(a<
 const MORPHS = [[0.2, 1.4], [2.2, 3.2], [4.0, 5.0], [5.8, 7.0]];
 const MASS = [6.0, 7.9];
 const END = 8.0;
+// sound cues: [time, name, arg], fired once each as the timeline passes them
+const CUES = [...MORPHS.map(([t0], i) => [t0, 'morph', i]), [MASS[0], 'ignite'], [MASS[1] - 0.15, 'bloom']].sort((a, b) => a[0] - b[0]);
 
-export async function createIntro(camera, { count, onProgress }) {
+export async function createIntro(camera, { count, onProgress, onCue = () => {} }) {
   const { N, SCALE, DATA } = await import('./hello-points.js');
   onProgress(0.6);
   const bin = atob(DATA), bytes = new Uint8Array(bin.length);
@@ -65,12 +67,12 @@ export async function createIntro(camera, { count, onProgress }) {
   points.renderOrder = 10;
   camera.add(points);
 
-  let t = 0;
+  let t = 0, nextCue = 0;
   const ease = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
   return {
     get done() { return t >= END; },
-    skip() { t = END; uniforms.uFade.value = 0; points.visible = false; },
+    skip() { t = END; nextCue = CUES.length; uniforms.uFade.value = 0; points.visible = false; },
     resize(drawingHeight) {
       const h = 2 * 10 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       uniforms.uW.value = Math.min(h * camera.aspect * 0.84, 12);
@@ -79,6 +81,7 @@ export async function createIntro(camera, { count, onProgress }) {
     // returns the black hole's mass (0 to 1) for this moment of the intro
     update(dt) {
       t += dt;
+      while (nextCue < CUES.length && t >= CUES[nextCue][0]) { const [, name, arg] = CUES[nextCue++]; onCue(name, arg); }
       uniforms.uTime.value = t;
       let i = 0;
       while (i < MORPHS.length - 1 && t > MORPHS[i + 1][0]) i++;

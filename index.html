@@ -26,11 +26,15 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="cursor" aria-hidden="true"></div>
 
-<div class="loader" aria-hidden="true">
+<div class="loader" role="dialog" aria-label="Entering the site">
   <div class="loader-in">
-    <span class="pct" data-pct>000</span>
+    <span class="pct" data-pct aria-hidden="true">000</span>
     <span class="loader-note">Calibrating instruments</span>
-    <span class="loader-bar"><i data-bar></i></span>
+    <span class="loader-bar" aria-hidden="true"><i data-bar></i></span>
+    <div class="gate">
+      <button class="btn solid" type="button" data-enter="sound">Enter with sound</button>
+      <button class="btn" type="button" data-enter="silent">Enter without</button>
+    </div>
   </div>
 </div>
 

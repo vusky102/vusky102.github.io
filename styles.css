@@ -37,6 +37,9 @@ main { position: relative; z-index: 2; }
 .loader-note { font: 400 13px JetBrains Mono, monospace; color: var(--dim); }
 .loader-bar { width: min(320px, 70vw); height: 1px; background: var(--line); overflow: hidden; }
 .loader-bar i { display: block; height: 100%; background: var(--plasma); transform-origin: left; transform: scaleX(0); }
+.gate { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity 0.6s, transform 0.6s, visibility 0.6s; }
+.gated .gate { opacity: 1; visibility: visible; transform: none; }
+.gated .loader-bar { opacity: 0; }
 
 /* top bar */
 .top { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 18px var(--gut); }

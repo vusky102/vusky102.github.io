@@ -276,6 +276,11 @@ export function createWorlds(scene, { env, tier }) {
   ];
   return {
     stops,
-    update(t, dt) { worlds.forEach((w) => w.update(t, dt)); },
+    // mass: the black hole's size (0 to 1); the shadow occluder grows with it
+    update(t, dt, mass = 1) {
+      worlds.forEach((w) => w.update(t, dt));
+      occluder.visible = mass > 0.01;
+      occluder.scale.setScalar(Math.max(mass, 0.01));
+    },
   };
 }

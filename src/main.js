@@ -68,6 +68,7 @@ function setActive(i) {
   activeStop = i;
   $$('[data-rail-i]').forEach((a) => a.classList.toggle('on', Number(a.dataset.railI) === i));
   if (hud.chapter) hud.chapter.textContent = `${String(i).padStart(2, '0')} ${sections[i].dataset.name}`;
+  audio.chapter(i, html.classList.contains('ready'));
 }
 
 const GLYPHS = '▚▞▖▗▘▝░▒01<>/\\#*+';
@@ -106,11 +107,12 @@ document.addEventListener('pointerover', (e) => {
 });
 
 const soundBtn = $('[data-sound]');
-soundBtn?.addEventListener('click', async () => {
-  const on = await audio.toggle();
-  soundBtn.setAttribute('aria-pressed', String(on));
-  soundBtn.querySelector('span').textContent = on ? 'Sound on' : 'Sound off';
-});
+function syncSound(on) {
+  soundBtn?.setAttribute('aria-pressed', String(on));
+  const label = soundBtn?.querySelector('span');
+  if (label) label.textContent = on ? 'Sound on' : 'Sound off';
+}
+soundBtn?.addEventListener('click', async () => syncSound(await audio.toggle()));
 
 /* ---------- 3D ---------- */
 async function boot() {
@@ -151,7 +153,8 @@ async function boot() {
   composer.addPass(finish);
   composer.addPass(new OutputPass());
 
-  const intro = await createIntro(camera, { count: tier === 'high' ? 24000 : 12000, onProgress: (p) => { loadTarget = Math.max(loadTarget, p * 0.75); } });
+  const intro = await createIntro(camera, { count: tier === 'high' ? 24000 : 12000, onProgress: (p) => { loadTarget = Math.max(loadTarget, p * 0.75); },
+    onCue: (name, i) => (name === 'morph' ? audio.whoosh(i) : name === 'ignite' ? audio.swell() : audio.boom()) });
 
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -176,7 +179,22 @@ async function boot() {
 
 let gl = null;
 boot().then((g) => { gl = g; }).catch(() => { html.classList.add('no-gl'); loadTarget = 1; });
-let started = false;
+let started = false, gated = false;
+// When loading finishes, ask once whether to enter with sound: that click is the
+// gesture browsers require before any audio can play.
+function showGate() {
+  if (gated) return;
+  gated = true;
+  html.classList.add('gated');
+  const note = $('.loader-note');
+  if (note) note.textContent = 'Best with headphones';
+  $('[data-enter="sound"]')?.focus({ preventScroll: true });
+}
+$$('[data-enter]').forEach((b) => b.addEventListener('click', async () => {
+  if (started) return;
+  if (b.dataset.enter === 'sound') syncSound(await audio.toggle(true));
+  start();
+}));
 function start() {
   if (started) return;
   started = true;
@@ -199,7 +217,7 @@ const smooth = (x) => x * x * (3 - 2 * x);
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!started && tickLoader(dt)) start();
+  if (!started && tickLoader(dt)) showGate();
   time += dt * (reduce ? 0.35 : 1);
   mouse.sx += (mouse.x - mouse.sx) * (1 - Math.exp(-dt * 3));
   mouse.sy += (mouse.y - mouse.sy) * (1 - Math.exp(-dt * 3));
@@ -233,7 +251,7 @@ function frame(now) {
     if (intro.done) reveal();
     sky.uniforms.uMass.value = mass;
     sky.update(camera, gl.renderer, time);
-    worlds.update(time, dt);
+    worlds.update(time, dt, mass);
     finish.uniforms.uTime.value = time;
     finish.uniforms.uAberr.value = reduce ? 0 : 0.0016 + Math.min(Math.abs(vel), 1.5) * 0.014;
     composer.render(dt);
