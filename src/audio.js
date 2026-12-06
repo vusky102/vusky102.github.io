@@ -14,8 +14,34 @@ const CHAPTERS = [
 ];
 const SPARKLE = [880, 987.77, 1174.66, 1318.51, 1567.98, 1760];
 
+// iPhone Safari mutes Web Audio while the ring/silent switch is on. Both fixes run
+// inside the user's tap: ask for the "playback" audio session (Safari 17+), and
+// loop a silent <audio> element, which moves older iOS into the same mode.
+let silentEl = null;
+function silentWavUrl() {
+  const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  str(36, 'data'); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function iosPlayback(on) {
+  try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch { /* unsupported */ }
+  try {
+    if (!silentEl) {
+      silentEl = new Audio(silentWavUrl());
+      silentEl.loop = true;
+      silentEl.setAttribute('playsinline', '');
+    }
+    if (on) silentEl.play().catch(() => {}); else silentEl.pause();
+  } catch { /* no media element support */ }
+}
+
 export function createAudio() {
-  let ctx = null, master, filter, wind, echo, oscs = [], noiseBuf, on = false;
+  let ctx = null, master, filter, wind, echo, oscs = [], upper = [], noiseBuf, on = false;
   let chapter = 0, cut = CHAPTERS[0].cut, lastChime = 0;
 
   function build() {
@@ -36,6 +62,17 @@ export function createAudio() {
       o.connect(g).connect(filter); o.start();
       return o;
     });
+    // two octaves up, quietly: phone speakers can't play the 55-165 Hz drone itself
+    upper = CHAPTERS[0].chord.slice(0, 2).map((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f * 4; g.gain.value = [0.045, 0.03][i];
+      o.connect(g).connect(master); o.start();
+      return o;
+    });
+    // Safari suspends ("interrupts") audio on calls, lock and tab switches: resume when back
+    const wake = () => { if (on && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+    document.addEventListener('visibilitychange', wake);
+    addEventListener('touchend', wake, { passive: true });
     const lfo = ctx.createOscillator(), lg = ctx.createGain();
     lfo.frequency.value = 0.06; lg.gain.value = 160; lfo.connect(lg).connect(filter.frequency); lfo.start();
 
@@ -70,6 +107,7 @@ export function createAudio() {
   function retune(i, glide = 1.2) {
     const c = CHAPTERS[i], now = ctx.currentTime;
     oscs.forEach((o, k) => o.frequency.setTargetAtTime(c.chord[k], now, glide));
+    upper.forEach((o, k) => o.frequency.setTargetAtTime(c.chord[k] * 4, now, glide));
     cut = c.cut;
   }
 
@@ -101,6 +139,7 @@ export function createAudio() {
     get on() { return on; },
     async toggle(next = !on) {
       try {
+        iosPlayback(next);
         if (!ctx) build();
         on = next;
         const now = ctx.currentTime;

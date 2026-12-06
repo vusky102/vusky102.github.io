@@ -37,9 +37,6 @@ main { position: relative; z-index: 2; }
 .loader-note { font: 400 13px JetBrains Mono, monospace; color: var(--dim); }
 .loader-bar { width: min(320px, 70vw); height: 1px; background: var(--line); overflow: hidden; }
 .loader-bar i { display: block; height: 100%; background: var(--plasma); transform-origin: left; transform: scaleX(0); }
-.gate { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity 0.6s, transform 0.6s, visibility 0.6s; }
-.gated .gate { opacity: 1; visibility: visible; transform: none; }
-.gated .loader-bar { opacity: 0; }
 
 /* top bar */
 .top { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 18px var(--gut); }
@@ -51,6 +48,16 @@ main { position: relative; z-index: 2; }
 .sound i { width: 14px; height: 12px; background: linear-gradient(90deg, currentColor 2px, transparent 0 4px, currentColor 0 6px, transparent 0 8px, currentColor 0 10px, transparent 0 12px, currentColor 0 14px); clip-path: inset(40% 0 0 0); transition: clip-path 0.3s; }
 .sound[aria-pressed="true"] i { clip-path: inset(0); animation: eq 0.9s infinite alternate; }
 @keyframes eq { to { clip-path: inset(25% 0 0 0); } }
+/* first-visit nudge: the Sound button pings and a hint hangs under it for a few seconds */
+.sound-wrap { position: relative; }
+.sound { position: relative; }
+.sound::after { content: ""; position: absolute; inset: -1px; border-radius: 99px; border: 1px solid var(--plasma); opacity: 0; pointer-events: none; }
+.hint-sound .sound { border-color: var(--plasma); }
+.hint-sound .sound::after { animation: ping 1.6s cubic-bezier(0.2, 0.7, 0.1, 1) infinite; }
+@keyframes ping { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.45, 1.9); } }
+.sound-hint { position: absolute; right: 0; top: calc(100% + 10px); padding: 6px 12px; border-radius: 99px; background: var(--plasma); color: #0a0503; font: 600 12px Inter, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity 0.5s, transform 0.5s; }
+.sound-hint::before { content: ""; position: absolute; right: 22px; top: -4px; width: 8px; height: 8px; background: inherit; transform: rotate(45deg); }
+.hint-sound .sound-hint { opacity: 1; transform: none; }
 
 /* telemetry */
 .hud { position: fixed; right: var(--gut); bottom: 18px; z-index: 20; width: min(300px, calc(100vw - 32px)); font: 400 12px/1.5 "JetBrains Mono", monospace; color: var(--soft); pointer-events: none; }

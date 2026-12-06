@@ -26,15 +26,11 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="cursor" aria-hidden="true"></div>
 
-<div class="loader" role="dialog" aria-label="Entering the site">
+<div class="loader" aria-hidden="true">
   <div class="loader-in">
-    <span class="pct" data-pct aria-hidden="true">000</span>
+    <span class="pct" data-pct>000</span>
     <span class="loader-note">Calibrating instruments</span>
-    <span class="loader-bar" aria-hidden="true"><i data-bar></i></span>
-    <div class="gate">
-      <button class="btn solid" type="button" data-enter="sound">Enter with sound</button>
-      <button class="btn" type="button" data-enter="silent">Enter without</button>
-    </div>
+    <span class="loader-bar"><i data-bar></i></span>
   </div>
 </div>
 
@@ -43,7 +39,10 @@
   <nav class="menu" aria-label="Sections">
     <a href="#ledger">Journey</a><a href="#work">Work</a><a href="#instruments">Skills</a><a href="#signal">Contact</a>
   </nav>
-  <button class="sound" type="button" data-sound aria-pressed="false"><i aria-hidden="true"></i><span>Sound off</span></button>
+  <div class="sound-wrap">
+    <button class="sound" type="button" data-sound aria-pressed="false"><i aria-hidden="true"></i><span>Sound off</span></button>
+    <span class="sound-hint" aria-hidden="true">Try it with sound</span>
+  </div>
 </header>
 
 <aside class="hud" aria-hidden="true">

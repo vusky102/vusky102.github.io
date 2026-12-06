@@ -112,7 +112,7 @@ function syncSound(on) {
   const label = soundBtn?.querySelector('span');
   if (label) label.textContent = on ? 'Sound on' : 'Sound off';
 }
-soundBtn?.addEventListener('click', async () => syncSound(await audio.toggle()));
+soundBtn?.addEventListener('click', async () => { html.classList.remove('hint-sound'); syncSound(await audio.toggle()); });
 
 /* ---------- 3D ---------- */
 async function boot() {
@@ -179,26 +179,16 @@ async function boot() {
 
 let gl = null;
 boot().then((g) => { gl = g; }).catch(() => { html.classList.add('no-gl'); loadTarget = 1; });
-let started = false, gated = false;
-// When loading finishes, ask once whether to enter with sound: that click is the
-// gesture browsers require before any audio can play.
-function showGate() {
-  if (gated) return;
-  gated = true;
-  html.classList.add('gated');
-  const note = $('.loader-note');
-  if (note) note.textContent = 'Best with headphones';
-  $('[data-enter="sound"]')?.focus({ preventScroll: true });
-}
-$$('[data-enter]').forEach((b) => b.addEventListener('click', async () => {
-  if (started) return;
-  if (b.dataset.enter === 'sound') syncSound(await audio.toggle(true));
-  start();
-}));
+let started = false;
+// Browsers only allow sound after a tap, so instead of asking up front the Sound
+// button pings with a short hint while the intro plays.
+const hideHint = () => html.classList.remove('hint-sound');
 function start() {
   if (started) return;
   started = true;
   html.classList.add('loaded');
+  setTimeout(() => { if (!audio.on) html.classList.add('hint-sound'); }, 700);
+  setTimeout(hideHint, 8000);
   if (!gl || reduce || scrollY > 40 || location.hash) { gl?.intro.skip(); reveal(); }
 }
 function reveal() {
@@ -217,7 +207,7 @@ const smooth = (x) => x * x * (3 - 2 * x);
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!started && tickLoader(dt)) showGate();
+  if (!started && tickLoader(dt)) start();
   time += dt * (reduce ? 0.35 : 1);
   mouse.sx += (mouse.x - mouse.sx) * (1 - Math.exp(-dt * 3));
   mouse.sy += (mouse.y - mouse.sy) * (1 - Math.exp(-dt * 3));
